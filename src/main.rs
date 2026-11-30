@@ -1,5 +1,11 @@
-use std::{env, net::IpAddr, error::Error, process};
+use std::env;
+use std::io::{self, Write};
+use std::net::{IpAddr, TcpStream};
+use std::sync::mpsc::{Sender, channel};
+use std::thread;
 use clap::Parser;
+
+const MAX_PORT: u16 = 65535;
 
 fn main() {
 
@@ -12,10 +18,48 @@ fn main() {
     // });
 
     // dbg!(&arguments);
+    println!("\n\n");
+    println!("starting {}\n", arguments.bin_name);
+    println!("ip address: {}", arguments.ipaddr);
+    println!("threads: {}", arguments.threads);
 
-    
+    let num_threads = arguments.threads;
+    let (tx, rx) = channel();
+    for i in 0..num_threads {
+        let tx = tx.clone();
+
+        thread::spawn(move || {
+            scan(tx, i, arguments.ipaddr, num_threads);
+        });
+
+
+    }
 }
     
+
+
+fn scan(tx: Sender<u16>, start_port: u16, addr: IpAddr, num_threads: u16) {
+    let mut port: u16 = start_port + 1;
+    loop {
+        match TcpStream::connect((addr, port)) {
+            Ok(_) => {
+                print!(".");
+                io::stdout().flush().unwrap();
+                tx.send(port).unwrap();
+            }
+            Err(_) => {}
+        }
+
+        if (MAX_PORT) < num_threads {
+            break;
+        }
+        port += num_threads;
+    }
+
+}
+
+
+
 #[derive(Debug, Parser)]
 #[command(version = "0.1.0", about = "port sniffer")]
 struct Arguments {
@@ -25,7 +69,7 @@ struct Arguments {
     #[arg(short, long="ip")]
     ipaddr: IpAddr,
 
-    #[arg(short, long)]
+    #[arg(short, long, default_value_t = 10)]
     threads: u16,
 }
 
