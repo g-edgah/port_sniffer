@@ -40,7 +40,7 @@ fn main() {
 
     let mut out = vec![];
 
-    // kill original tx(the one cloned) to close the channel. the clones are dropped automatically by spawned threads running scan() when they finish executing
+    // kill original sender, tx(the one cloned) to close the channel. the clones are dropped automatically by spawned threads running scan() when they finish executing
     drop(tx);
 
     // take values out of the channel's buffer one after the other then pushing them into out
@@ -51,7 +51,7 @@ fn main() {
     println!("\n");
     out.sort();
     for v in out {
-        println!("{} is opem", v);
+        println!("{} is open", v);
     }
 
 }
